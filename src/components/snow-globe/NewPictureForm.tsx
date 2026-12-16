@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { DEFAULT_LOOK } from "@/lib/picture-style.mjs";
 
 // DRAFT words for every state. Edit them here.
 const COPY = {
   title: "New picture",
   describe: "Describe it",
+  keep: "Keep the current subject",
   placeholder: "A red sled with a striped blanket",
   photo: "Or upload a photo",
   passcode: "Class passcode",
@@ -59,12 +61,16 @@ export function NewPictureForm({
 }) {
   const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
   const [error, setError] = useState<ErrorCode | null>(null);
+  // What the subject now in the globe looks like, so it can be drawn again.
+  const [look, setLook] = useState<string>(DEFAULT_LOOK);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const photo = data.get("photo") as File;
-    if (!String(data.get("description")).trim() && !photo.size) return setError("empty");
+    const keep = data.has("keep");
+    if (keep) data.set("keep", look);
+    if (!String(data.get("description")).trim() && !photo.size && !keep) return setError("empty");
 
     setError(null);
     setStatus("loading");
@@ -84,6 +90,7 @@ export function NewPictureForm({
         return setError(result.error in COPY.errors ? result.error : "failed");
       }
       onPicture(result.image);
+      if (!keep) setLook(result.look);
       setStatus("done");
     } catch {
       setStatus("idle");
@@ -106,6 +113,10 @@ export function NewPictureForm({
       <label className="flex flex-col gap-1 text-sm">
         {COPY.describe}
         <textarea name="description" rows={3} maxLength={300} placeholder={COPY.placeholder} className={field} />
+      </label>
+      <label className="flex min-h-6 items-center gap-2 text-sm">
+        <input type="checkbox" name="keep" className="h-4 w-4 accent-[#ffc061]" />
+        {COPY.keep}
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {COPY.photo}

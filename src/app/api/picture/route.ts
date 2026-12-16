@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { generateText } from "ai";
 import sharp from "sharp";
 import { makePicture } from "@/lib/make-picture.mjs";
-import { PHOTO_MODEL, PHOTO_TO_WORDS } from "@/lib/picture-style.mjs";
+import { PHOTO_MODEL, PHOTO_TO_WORDS, SCENE_WRITER } from "@/lib/picture-style.mjs";
 
 // Vercel rejects requests over about 4.5 MB. The form shrinks photos first.
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
@@ -31,7 +31,9 @@ export async function POST(request: Request) {
     }
     const description = String(form.get("description") ?? "").trim().slice(0, MAX_TEXT);
     const photo = form.get("photo");
-    let subject = description;
+    // Looks of the subject already in the globe, sent only when "Keep the current subject" is ticked.
+    const kept = String(form.get("keep") ?? "").trim().slice(0, 600);
+    let look = kept;
 
     if (photo instanceof File && photo.size > 0) {
       if (!PHOTO_TYPES.includes(photo.type)) return fail("photoType", 400);
@@ -55,14 +57,25 @@ export async function POST(request: Request) {
           },
         ],
       });
-      subject = [text.trim().slice(0, 600), description && `Also: ${description}`]
-        .filter(Boolean)
-        .join(" ");
+      look = [kept, text.trim().slice(0, 600)].filter(Boolean).join(" Also: ");
     }
 
-    if (!subject) return fail("empty", 400);
+    if (!description && !look) return fail("empty", 400);
+    let subject = look;
+    if (description) {
+      const { text } = await generateText({
+        model: PHOTO_MODEL,
+        maxOutputTokens: 220,
+        instructions: SCENE_WRITER,
+        prompt: `REQUEST: ${description}\nCHARACTER: ${look || "none"}`,
+      });
+      subject = text.trim().slice(0, 800);
+    }
     const png = await makePicture(subject);
-    return Response.json({ image: `data:image/png;base64,${png.toString("base64")}`, subject });
+    return Response.json({
+      image: `data:image/png;base64,${png.toString("base64")}`,
+      look: look || subject,
+    });
   } catch (error) {
     console.error("Picture failed", error);
     const status = (error as { statusCode?: number }).statusCode;
