@@ -103,6 +103,9 @@ export function NewPictureForm({
       }
       onPicture(result.image);
       if (!keep) setLook(result.look);
+      // The photo has been used. Clear it so it isn't sent again by accident.
+      photoInput.current!.value = "";
+      setHasPhoto(false);
       setStatus("done");
     } catch {
       setStatus("idle");
