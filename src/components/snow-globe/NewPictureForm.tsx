@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { DEFAULT_LOOK } from "@/lib/picture-style.mjs";
 
 // DRAFT words for every state. Edit them here.
@@ -10,6 +10,7 @@ const COPY = {
   keep: "Keep the current subject",
   placeholder: "A red sled with a striped blanket",
   photo: "Or upload a photo",
+  removePhoto: "Remove photo",
   passcode: "Class passcode",
   privacy: "Your photo is sent to an AI service to be described. JPG, PNG, or WebP.",
   submit: "Make picture",
@@ -63,6 +64,17 @@ export function NewPictureForm({
   const [error, setError] = useState<ErrorCode | null>(null);
   // What the subject now in the globe looks like, so it can be drawn again.
   const [look, setLook] = useState<string>(DEFAULT_LOOK);
+
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [hasPhoto, setHasPhoto] = useState(false);
+
+  function removePhoto() {
+    const input = photoInput.current!;
+    input.value = "";
+    setHasPhoto(false);
+    setError(null);
+    input.focus();
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -120,8 +132,20 @@ export function NewPictureForm({
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {COPY.photo}
-        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" className={field} />
+        <input
+          ref={photoInput}
+          type="file"
+          name="photo"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(event) => setHasPhoto(event.target.files!.length > 0)}
+          className={field}
+        />
       </label>
+      {hasPhoto && (
+        <button type="button" onClick={removePhoto} className="-mt-2 min-h-6 self-start rounded text-sm underline">
+          {COPY.removePhoto}
+        </button>
+      )}
       <p className="text-xs text-[#c0d9ea]">{COPY.privacy}</p>
       {NEEDS_PASSCODE && (
         <label className="flex flex-col gap-1 text-sm">
