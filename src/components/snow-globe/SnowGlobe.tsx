@@ -3,21 +3,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { startBlowDetector } from "./blow-detector";
 import { useMusic } from "./music";
+import { NewPictureForm } from "./NewPictureForm";
 import { createSnowGlobe, type SnowGlobeHandle } from "./scene";
 
 /** What stands inside the globe: one scene, the same for everyone. */
-const SCENE = "/scene/cabin.png";
+const SCENE = "/scene/cat.png";
 
 type CameraState = "off" | "starting" | "on" | "error";
 
 /**
- * The snow globe on the desk under the winter window, with a cabin inside.
+ * The snow globe on the desk under the winter window, with a cat inside.
  * Shake it, blow on it (with the button or into the camera), and listen.
  */
 export function SnowGlobe() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const handleRef = useRef<SnowGlobeHandle | null>(null);
   const [ready, setReady] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   const music = useMusic();
   const camera = useBlowCamera(() => handleRef.current?.blow());
 
@@ -27,7 +29,7 @@ export function SnowGlobe() {
     handle.setObject(SCENE);
 
     const onKey = (event: KeyboardEvent) => {
-      if (event.repeat || (event.target as HTMLElement).closest("button")) return;
+      if (event.repeat || (event.target as HTMLElement).closest("button, input, textarea")) return;
       if (event.code === "Space") {
         event.preventDefault();
         handle.shake();
@@ -48,7 +50,7 @@ export function SnowGlobe() {
   const toggleMusic = music.toggle;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.repeat || (event.target as HTMLElement).closest("button")) return;
+      if (event.repeat || (event.target as HTMLElement).closest("button, input, textarea")) return;
       if (event.code === "KeyC") toggleCamera();
       else if (event.code === "KeyM") toggleMusic();
     };
@@ -85,6 +87,14 @@ export function SnowGlobe() {
                 : "Drag to look around"}
         </p>
       </header>
+
+      {/* Stays mounted when closed, so a picture in progress is not lost. */}
+      <div hidden={!formOpen}>
+        <NewPictureForm
+          onPicture={(src) => handleRef.current?.setObject(src)}
+          onClose={() => setFormOpen(false)}
+        />
+      </div>
 
       <CameraPreview
         videoRef={camera.videoRef}
@@ -125,6 +135,9 @@ export function SnowGlobe() {
             <circle cx="12" cy="12.75" r="3.25" />
           </ControlButton>
           <span className="h-5 w-px shrink-0 bg-[#60809a]/35" />
+          <ControlButton label="New picture" pressed={formOpen} onClick={() => setFormOpen((open) => !open)}>
+            <path d="M12 5v14M5 12h14" />
+          </ControlButton>
           <ControlButton label="Music" hint="M" pressed={music.on} onClick={music.toggle}>
             <path d="M9 17.5V6l10-2v11.5" />
             <circle cx="6.5" cy="17.5" r="2.5" />
@@ -228,7 +241,7 @@ function ControlButton({
   children,
 }: {
   label: string;
-  hint: string;
+  hint?: string;
   onClick: () => void;
   primary?: boolean;
   pressed?: boolean;
@@ -258,9 +271,11 @@ function ControlButton({
         {children}
       </svg>
       {label}
-      <kbd className="hidden rounded-sm border border-current px-1.5 py-px globe-shortcut text-[0.68rem] opacity-65 sm:inline">
-        {hint}
-      </kbd>
+      {hint && (
+        <kbd className="hidden rounded-sm border border-current px-1.5 py-px globe-shortcut text-[0.68rem] opacity-65 sm:inline">
+          {hint}
+        </kbd>
+      )}
     </button>
   );
 }
