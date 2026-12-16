@@ -8,6 +8,7 @@ const COPY = {
   describe: "Describe it",
   placeholder: "A red sled with a striped blanket",
   photo: "Or upload a photo",
+  passcode: "Class passcode",
   privacy: "Your photo is sent to an AI service to be described. JPG, PNG, or WebP.",
   submit: "Make picture",
   loading: "Cutting the paper… this can take up to a minute.",
@@ -16,14 +17,35 @@ const COPY = {
   errors: {
     empty: "Add a description or a photo first.",
     photoType: "That file type won't work. Try a JPG, PNG, or WebP photo.",
-    photoSize: "That photo is too large. Choose one under 10 MB.",
+    photoSize: "That photo is too large. Try a smaller one.",
     busy: "Too many requests right now. Wait a minute, then try again.",
-    localOnly: "New pictures only work on the local version for now.",
+    passcode: "That passcode didn't match. Check it and try again.",
+    notSetUp: "New pictures aren't switched on yet.",
     failed: "The picture didn't come through. Try again.",
   },
 };
 
 type ErrorCode = keyof typeof COPY.errors;
+
+// The live site asks for the passcode. Your own computer doesn't.
+const NEEDS_PASSCODE = process.env.NODE_ENV === "production";
+
+// Shrinks a photo in the browser so it uploads anywhere. This also drops location details.
+async function shrink(photo: File) {
+  const bitmap = await createImageBitmap(photo);
+  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject()), "image/jpeg", 0.85),
+  );
+}
 
 const field =
   "w-full rounded border border-[#5b7d9c] bg-[#07182e] p-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#ffc061]";
@@ -46,6 +68,14 @@ export function NewPictureForm({
 
     setError(null);
     setStatus("loading");
+    if (photo.size) {
+      try {
+        data.set("photo", await shrink(photo), "photo.jpg");
+      } catch {
+        setStatus("idle");
+        return setError("photoType");
+      }
+    }
     try {
       const response = await fetch("/api/picture", { method: "POST", body: data });
       const result = await response.json();
@@ -82,6 +112,12 @@ export function NewPictureForm({
         <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" className={field} />
       </label>
       <p className="text-xs text-[#c0d9ea]">{COPY.privacy}</p>
+      {NEEDS_PASSCODE && (
+        <label className="flex flex-col gap-1 text-sm">
+          {COPY.passcode}
+          <input type="password" name="passcode" autoComplete="off" required className={field} />
+        </label>
+      )}
       <button
         type="submit"
         disabled={status === "loading"}

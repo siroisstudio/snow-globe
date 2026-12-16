@@ -1,22 +1,34 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { generateText } from "ai";
 import sharp from "sharp";
 import { makePicture } from "@/lib/make-picture.mjs";
 import { PHOTO_MODEL, PHOTO_TO_WORDS } from "@/lib/picture-style.mjs";
 
-const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+// Vercel rejects requests over about 4.5 MB. The form shrinks photos first.
+const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_TEXT = 300;
 
 const fail = (code: string, status: number) => Response.json({ error: code }, { status });
 
+// Compares without revealing, through timing, how close a guess was.
+const digest = (value: string) => createHash("sha256").update(value).digest();
+const matches = (guess: string, secret: string) => timingSafeEqual(digest(guess), digest(secret));
+
 export async function POST(request: Request) {
-  // Each picture spends your AI credit, so this only runs on your own computer.
-  if (process.env.NODE_ENV === "production") return fail("localOnly", 403);
   // Refuse requests sent by other websites open in your browser.
   if (request.headers.get("sec-fetch-site") === "cross-site") return fail("failed", 403);
 
   try {
     const form = await request.formData();
+    // Each picture spends your AI credit, so the live site asks for the class passcode.
+    // With no passcode saved on Vercel, the live site refuses everyone.
+    if (process.env.NODE_ENV === "production") {
+      const secret = process.env.PICTURE_PASSCODE?.trim();
+      if (!secret) return fail("notSetUp", 403);
+      const guess = String(form.get("passcode") ?? "").trim();
+      if (!matches(guess, secret)) return fail("passcode", 401);
+    }
     const description = String(form.get("description") ?? "").trim().slice(0, MAX_TEXT);
     const photo = form.get("photo");
     let subject = description;
