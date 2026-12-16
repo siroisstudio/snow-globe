@@ -9,8 +9,8 @@ the one below and casting a strong soft shadow, lit from the upper left. Every s
 and marking is its own hand-cut paper piece with crisp edges. Build fur from a few large,
 chunky paper shapes, each clearly raised. No fine strands. Accent colours: deep
 navy, muted teal, crisp white, warm cream, soft peach. The subject keeps its own natural
-colours. One subject, whole and centred, with a flat bottom edge, on a plain flat magenta
-(#FF00FF) background.`;
+colours. One subject or one small group, whole and centred, on a
+plain flat bright green (#00FF00) background.`;
 
 // DRAFT: how the second model turns an uploaded photo into words.
 export const PHOTO_TO_WORDS = `Describe the main subject of this photo so an illustrator can
