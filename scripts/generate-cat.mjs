@@ -11,5 +11,6 @@ chin, long white whiskers, no collar.`;
 
 // Pass a saved picture as an argument to redo only the cut-out, without a new image.
 const png = process.argv[2] ? await cutOut(await readFile(process.argv[2])) : await makePicture(SUBJECT);
+if (!png) throw new Error("The background could not be removed");
 await writeFile("public/scene/cat.png", png);
 console.log("Saved public/scene/cat.png");
