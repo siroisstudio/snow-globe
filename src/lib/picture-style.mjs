@@ -7,9 +7,9 @@ export const STYLE = `Layered papercut and 3D paper-relief illustration, handmad
 including faces and fur, is a separate piece of thick matte paper with visible grain and
 crisp cut edges. Many stacked layers with real physical depth, each casting a clear shadow
 on the one below. Bold, clean, simplified shapes, never fine strands or smooth 3D rendering.
-Warm amber backlight glows between the layers, against cool shading. Palette: midnight and
-slate blue, crisp off-white, muted sage and teal, golden highlights, soft coral accents.
-The subject keeps its own natural colors. Serene, nostalgic storybook mood. Only the
+Warm amber backlight glows between the layers, with soft slate shadows. Color: each subject
+keeps its own true, natural colors exactly as described; grey fur stays neutral grey. Golden
+highlights and soft coral only on small accents. Serene, nostalgic storybook mood. Only the
 subject or small group, whole and centred, on a plain flat bright green (#00FF00)
 background with nothing else in it.`;
 

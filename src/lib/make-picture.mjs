@@ -51,8 +51,9 @@ export async function cutOut(picture) {
 
   // Deep green, which includes shadows the model paints on a green background.
   const isGreen = (p) => {
-    const other = Math.max(data[p * 4], data[p * 4 + 2]);
-    return back[1] > back[0] && data[p * 4 + 1] - other > 20 && data[p * 4 + 1] > other * 1.25;
+    const [r, g, b] = [data[p * 4], data[p * 4 + 1], data[p * 4 + 2]];
+    // Covers bright, shadowed, and olive greens. Creams and yellow eyes have more red.
+    return back[1] > back[0] && g - r > 10 && g > r * 1.07 && g - b > 45;
   };
 
   // Visits every touching pixel that passes the test, starting from the given ones.
